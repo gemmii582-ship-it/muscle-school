@@ -1,0 +1,72 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Muscle School</title>
+<style>html,body{height:100%;margin:0;background:#111;color:#fff;font-family:Cairo,system-ui,sans-serif}
+body{display:flex;flex-direction:column;box-sizing:border-box;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+button{background:#ffd000;color:#111;border:0;border-radius:8px;padding:10px 14px;font:inherit;font-weight:700}
+.c{margin:auto;text-align:center;padding:24px}h1{color:#ffd000}#bar{display:flex;gap:8px;justify-content:space-between;padding:6px}
+iframe{flex:1;border:0;width:100%;background:#111}#adm{overflow:auto;flex:1;padding:10px}
+.u{background:#222;border-radius:8px;padding:10px;margin:8px 0;overflow-wrap:anywhere}.u button{margin:6px 0 0 4px;padding:6px 10px}
+#wm{position:fixed;inset:0;pointer-events:none;opacity:.07;color:#888;font-size:14px;line-height:90px;overflow:hidden;text-align:center;word-spacing:30px;direction:ltr}</style></head>
+<body><div class="c">جاري التحميل…</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const sb=supabase.createClient('https://rjtlnjgdvubhkblimeyk.supabase.co','sb_publishable_9PxMb4Hb6zDILNczN29X-g_5wGKodt4');
+const here=location.origin+location.pathname;
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const CR='<p><small>من تصميم الكابتن محمد جمال · مدرب كمال أجسام<br><span dir="ltr">01140397209</span></small></p>';
+let user,me,last='';
+const keys=()=>Object.keys(localStorage).filter(k=>k=='picks'||k=='log'||k.startsWith('ms-'));
+const snap=()=>JSON.stringify(Object.fromEntries(keys().sort().map(k=>[k,localStorage.getItem(k)])));
+const wipe=async()=>{keys().forEach(k=>localStorage.removeItem(k));localStorage.removeItem('uid');try{await caches.delete('ms')}catch(e){}};
+async function save(){if(!last)return;const s=snap();if(s==last)return;const {error}=await sb.from('user_data').upsert({user_id:user.id,data:JSON.parse(s)});if(!error)last=s}
+async function out(){await save();last='';await sb.auth.signOut();await wipe();location.replace(here)}
+function screen(html){document.body.innerHTML='<div class="c"><h1>Muscle School</h1>'+html+CR+'</div>'}
+async function start(){
+ const {data:{session}}=await sb.auth.getSession();
+ if(!session){screen('<p>ادخل بحساب جوجل علشان تطلب الانضمام</p><button id="in">الدخول بجوجل</button>');
+  document.getElementById('in').onclick=()=>sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:here}});return}
+ user=session.user;
+ const {data,error}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();
+ if(error){screen('<p>مشكلة في الاتصال، حدّث الصفحة.</p>');return}
+ me=data;
+ if(!me||(!me.is_admin&&me.status!='approved')){await wipe();
+  screen('<p>'+(me?.status=='blocked'?'حسابك متوقف. كلم الكابتن.':'طلبك وصل، مستني موافقة الكابتن.')+'</p><p><small>'+esc(user.email)+'</small></p><button id="re">تحديث</button> <button id="x">خروج</button>');
+  document.getElementById('re').onclick=()=>location.reload();document.getElementById('x').onclick=out;return}
+ app();
+}
+async function content(){
+ const st=sb.storage.from('content'),{data:l}=await st.list('');
+ const f=(l||[]).find(x=>x.name=='app.html');if(!f)throw 0;
+ const key=here+'app-'+encodeURIComponent(f.updated_at);let c;
+ try{c=await caches.open('ms');const hit=await c.match(key);if(hit)return hit.text()}catch(e){}
+ const {data,error}=await st.download('app.html');if(error)throw error;
+ const t=await data.text();
+ try{for(const k of await c.keys())await c.delete(k);await c.put(key,new Response(t))}catch(e){}
+ return t;
+}
+async function app(){
+ screen('<p>جاري تحميل المحتوى… أول مرة بتاخد شوية</p>');
+ let html;try{html=await content()}catch(e){screen('<p>المحتوى لسه مش مرفوع.</p><button id="x">خروج</button>');document.getElementById('x').onclick=out;return}
+ if(localStorage.getItem('uid')!=user.id){keys().forEach(k=>localStorage.removeItem(k));localStorage.setItem('uid',user.id)}
+ const {data:d,error}=await sb.from('user_data').select('data').eq('user_id',user.id).maybeSingle();
+ if(!error){Object.entries(d?.data||{}).forEach(([k,v])=>localStorage.setItem(k,v));last=snap()}
+ document.body.innerHTML='<div id="bar">'+(me.is_admin?'<button id="a">لوحة الأدمن</button>':'<span></span>')+'<button id="x">خروج</button></div><div id="adm" hidden></div><iframe id="f" title="Muscle School"></iframe><div id="wm">'+Array(60).fill(esc(user.email)).join(' ')+'</div>';
+ const f=document.getElementById('f'),adm=document.getElementById('adm');f.srcdoc=html;
+ document.getElementById('x').onclick=out;
+ if(me.is_admin)document.getElementById('a').onclick=()=>{adm.hidden=!adm.hidden;f.hidden=!adm.hidden;if(!adm.hidden)admin()};
+ setInterval(save,4000);document.addEventListener('visibilitychange',save);
+ setInterval(async()=>{const {data}=await sb.from('profiles').select('status,is_admin').eq('id',user.id).maybeSingle();if(data&&!data.is_admin&&data.status!='approved')location.reload()},120000);
+}
+async function admin(){
+ const adm=document.getElementById('adm');
+ const {data,error}=await sb.from('profiles').select('*').order('created_at',{ascending:false});
+ if(error){adm.textContent=error.message;return}
+ const name={pending:'⏳ مستني',approved:'✅ مقبول',blocked:'⛔ موقوف'};
+ adm.innerHTML='<h3>المستخدمين ('+data.length+')</h3>'+data.map(u=>'<div class="u"><b>'+esc(u.name)+'</b><br>'+esc(u.email)+'<br>'+(u.is_admin?'👑 أدمن':name[u.status]+'<br><button data-i="'+u.id+'" data-s="approved">قبول</button><button data-i="'+u.id+'" data-s="blocked">إيقاف</button><button data-i="'+u.id+'" data-s="delete">حذف</button>')+'</div>').join('');
+ adm.onclick=async e=>{const {i,s}=e.target.dataset;if(!i)return;
+  if(s=='delete'&&!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent='دوس تاني للحذف';return}
+  const r=s=='delete'?await sb.rpc('admin_delete_user',{target:i}):await sb.from('profiles').update({status:s}).eq('id',i);
+  if(r.error)adm.insertAdjacentHTML('afterbegin','<p>'+esc(r.error.message)+'</p>');else admin()};
+}
+start();
+</script></body></html>
