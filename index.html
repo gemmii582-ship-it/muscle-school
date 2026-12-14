@@ -2,11 +2,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Muscle School</title>
 <style>html,body{height:100%;margin:0;background:#111;color:#fff;font-family:Cairo,system-ui,sans-serif}
 body{display:flex;flex-direction:column;box-sizing:border-box;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-button{background:#ffd000;color:#111;border:0;border-radius:8px;padding:10px 14px;font:inherit;font-weight:700}
-.c{margin:auto;text-align:center;padding:24px}h1{color:#ffd000}#bar{display:flex;gap:8px;justify-content:space-between;padding:6px}
+button{background:#d3161f;color:#fff;border:0;border-radius:8px;padding:10px 14px;font:inherit;font-weight:700}
+.c{margin:auto;text-align:center;padding:24px}h1{color:#d3161f}#bar{display:flex;gap:8px;justify-content:space-between;padding:6px}
 iframe{flex:1;border:0;width:100%;background:#111}#adm{overflow:auto;flex:1;padding:10px}
 .u{background:#222;border-radius:8px;padding:10px;margin:8px 0;overflow-wrap:anywhere}.u button{margin:6px 0 0 4px;padding:6px 10px}
-#wm{position:fixed;inset:0;pointer-events:none;opacity:.07;color:#888;font-size:14px;line-height:90px;overflow:hidden;text-align:center;word-spacing:30px;direction:ltr}</style></head>
+</style></head>
 <body><div class="c">جاري التحميل…</div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
@@ -50,7 +50,7 @@ async function app(){
  if(localStorage.getItem('uid')!=user.id){keys().forEach(k=>localStorage.removeItem(k));localStorage.setItem('uid',user.id)}
  const {data:d,error}=await sb.from('user_data').select('data').eq('user_id',user.id).maybeSingle();
  if(!error){Object.entries(d?.data||{}).forEach(([k,v])=>localStorage.setItem(k,v));last=snap()}
- document.body.innerHTML='<div id="bar">'+(me.is_admin?'<button id="a">لوحة الأدمن</button>':'<span></span>')+'<button id="x">خروج</button></div><div id="adm" hidden></div><iframe id="f" title="Muscle School"></iframe><div id="wm">'+Array(60).fill(esc(user.email)).join(' ')+'</div>';
+ document.body.innerHTML='<div id="bar">'+(me.is_admin?'<button id="a">لوحة الأدمن</button>':'<span></span>')+'<button id="x">خروج</button></div><div id="adm" hidden></div><iframe id="f" title="Muscle School"></iframe>';
  const f=document.getElementById('f'),adm=document.getElementById('adm');f.srcdoc=html;
  document.getElementById('x').onclick=out;
  if(me.is_admin)document.getElementById('a').onclick=()=>{adm.hidden=!adm.hidden;f.hidden=!adm.hidden;if(!adm.hidden)admin()};
